@@ -1,6 +1,7 @@
-import { useEffect, useMemo, useState } from "react";
+ï»¿import { useEffect, useMemo, useState } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "./ui/card";
 import { updateHistoryEntry } from "../lib/storage";
+import { generateCompanyIntel, generateRoundMapping } from "../lib/intel";
 
 function ProgressBar({ value }) {
   return (
@@ -28,6 +29,8 @@ export default function AnalysisResultView({ entry }) {
 
   const groupedSkills = Object.entries(entry.extractedSkills || {});
   const allSkills = useMemo(() => groupedSkills.flatMap(([, skills]) => skills), [groupedSkills]);
+  const companyName = entry.company?.trim() || "";
+
   const initialMap = useMemo(() => {
     const fallback = Object.fromEntries(allSkills.map((skill) => [skill, "practice"]));
     return { ...fallback, ...(entry.skillConfidenceMap || {}) };
@@ -35,6 +38,23 @@ export default function AnalysisResultView({ entry }) {
 
   const [skillConfidenceMap, setSkillConfidenceMap] = useState(initialMap);
   const baseScore = entry.baseReadinessScore ?? entry.readinessScore ?? 0;
+
+  const companyIntel = useMemo(() => {
+    if (!companyName) return null;
+    return generateCompanyIntel({
+      company: companyName,
+      jdText: entry.jdText || "",
+      extractedSkills: entry.extractedSkills || {}
+    });
+  }, [companyName, entry.extractedSkills, entry.jdText]);
+
+  const roundMapping = useMemo(() => {
+    if (!companyIntel) return [];
+    return generateRoundMapping({
+      companyIntel,
+      extractedSkills: entry.extractedSkills || {}
+    });
+  }, [companyIntel, entry.extractedSkills]);
 
   const liveScore = useMemo(() => {
     const delta = allSkills.reduce((acc, skill) => {
@@ -54,9 +74,11 @@ export default function AnalysisResultView({ entry }) {
       ...current,
       baseReadinessScore: current.baseReadinessScore ?? current.readinessScore ?? 0,
       skillConfidenceMap,
-      readinessScore: liveScore
+      readinessScore: liveScore,
+      companyIntel,
+      roundMapping
     }));
-  }, [entry.id, liveScore, skillConfidenceMap]);
+  }, [companyIntel, entry.id, liveScore, roundMapping, skillConfidenceMap]);
 
   const weakSkills = allSkills.filter((skill) => (skillConfidenceMap[skill] || "practice") === "practice").slice(0, 3);
 
@@ -97,9 +119,19 @@ export default function AnalysisResultView({ entry }) {
       planText,
       "",
       "10 Likely Interview Questions",
-      questionsText
+      questionsText,
+      "",
+      "Company Intel",
+      companyIntel
+        ? `Company: ${companyIntel.companyName}\nIndustry: ${companyIntel.industry}\nEstimated Size: ${companyIntel.sizeCategory}\nTypical Hiring Focus: ${companyIntel.typicalHiringFocus}`
+        : "Not available",
+      "",
+      "Round Mapping",
+      roundMapping.length
+        ? roundMapping.map((item) => `${item.round}\nWhy this round matters: ${item.why}`).join("\n\n")
+        : "Not available"
     ].join("\n");
-  }, [checklistText, entry.company, entry.role, groupedSkills, liveScore, planText, questionsText]);
+  }, [checklistText, companyIntel, entry.company, entry.role, groupedSkills, liveScore, planText, questionsText, roundMapping]);
 
   async function copyText(text) {
     try {
@@ -138,6 +170,58 @@ export default function AnalysisResultView({ entry }) {
           <p className="text-xs text-slate-500">Live score updates based on your skill self-assessment.</p>
         </CardContent>
       </Card>
+
+      {companyIntel ? (
+        <Card>
+          <CardHeader>
+            <CardTitle>Company Intel</CardTitle>
+            <CardDescription>Demo Mode: Company intel generated heuristically.</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
+              <div className="rounded-lg border border-slate-200 bg-slate-50 p-3">
+                <p className="text-xs uppercase tracking-wide text-slate-500">Company</p>
+                <p className="mt-1 text-sm font-semibold text-slate-900">{companyIntel.companyName}</p>
+              </div>
+              <div className="rounded-lg border border-slate-200 bg-slate-50 p-3">
+                <p className="text-xs uppercase tracking-wide text-slate-500">Industry</p>
+                <p className="mt-1 text-sm font-semibold text-slate-900">{companyIntel.industry}</p>
+              </div>
+              <div className="rounded-lg border border-slate-200 bg-slate-50 p-3">
+                <p className="text-xs uppercase tracking-wide text-slate-500">Estimated Size</p>
+                <p className="mt-1 text-sm font-semibold text-slate-900">{companyIntel.sizeCategory}</p>
+              </div>
+            </div>
+            <div className="rounded-lg border border-indigo-200 bg-indigo-50 p-3">
+              <p className="text-xs uppercase tracking-wide text-slate-600">Typical Hiring Focus</p>
+              <p className="mt-1 text-sm text-slate-800">{companyIntel.typicalHiringFocus}</p>
+            </div>
+          </CardContent>
+        </Card>
+      ) : null}
+
+      {companyIntel ? (
+        <Card>
+          <CardHeader>
+            <CardTitle>Round Mapping</CardTitle>
+            <CardDescription>Interview flow generated from company size and detected skills.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-4">
+              {roundMapping.map((item, index) => (
+                <div key={item.round} className="relative pl-8">
+                  <span className="absolute left-0 top-1.5 h-3 w-3 rounded-full bg-primary" />
+                  {index < roundMapping.length - 1 ? (
+                    <span className="absolute left-[5px] top-5 h-[calc(100%-6px)] w-px bg-slate-300" />
+                  ) : null}
+                  <p className="text-sm font-semibold text-slate-900">{item.round}</p>
+                  <p className="mt-1 text-sm text-slate-600">Why this round matters: {item.why}</p>
+                </div>
+              ))}
+            </div>
+          </CardContent>
+        </Card>
+      ) : null}
 
       <Card>
         <CardHeader>
@@ -196,7 +280,7 @@ export default function AnalysisResultView({ entry }) {
               <ul className="space-y-1 text-sm text-slate-700">
                 {items.map((item) => (
                   <li key={item} className="flex gap-2">
-                    <span className="pt-1 text-primary">•</span>
+                    <span className="pt-1 text-primary">â€¢</span>
                     <span>{item}</span>
                   </li>
                 ))}
@@ -219,7 +303,7 @@ export default function AnalysisResultView({ entry }) {
               </p>
               <ul className="mt-1 space-y-1 text-sm text-slate-700">
                 {(day.tasks || []).map((task) => (
-                  <li key={task}>• {task}</li>
+                  <li key={task}>â€¢ {task}</li>
                 ))}
               </ul>
             </div>
