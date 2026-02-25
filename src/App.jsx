@@ -7,6 +7,8 @@ import AssessmentsPage from "./pages/AssessmentsPage";
 import ResourcesPage from "./pages/ResourcesPage";
 import ProfilePage from "./pages/ProfilePage";
 import ResultsPage from "./pages/ResultsPage";
+import TestChecklistPage from "./pages/TestChecklistPage";
+import ShipPage from "./pages/ShipPage";
 
 function App() {
   return (
@@ -20,6 +22,8 @@ function App() {
         <Route path="profile" element={<ProfilePage />} />
       </Route>
       <Route path="/results" element={<ResultsPage />} />
+      <Route path="/prp/07-test" element={<TestChecklistPage />} />
+      <Route path="/prp/08-ship" element={<ShipPage />} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );
