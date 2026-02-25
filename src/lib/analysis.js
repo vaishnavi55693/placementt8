@@ -1,12 +1,14 @@
+import { generateCompanyIntel, generateRoundMapping } from "./intel.js";
+
 const SKILL_CATALOG = {
-  "Core CS": [
+  coreCS: [
     { name: "DSA", pattern: /\b(dsa|data structures?|algorithms?)\b/i },
     { name: "OOP", pattern: /\b(oop|object[- ]oriented)\b/i },
     { name: "DBMS", pattern: /\bdbms\b/i },
     { name: "OS", pattern: /\b(os|operating systems?)\b/i },
     { name: "Networks", pattern: /\b(networks?|computer networks?)\b/i }
   ],
-  Languages: [
+  languages: [
     { name: "Java", pattern: /\bjava\b/i },
     { name: "Python", pattern: /\bpython\b/i },
     { name: "JavaScript", pattern: /\bjavascript\b/i },
@@ -16,7 +18,7 @@ const SKILL_CATALOG = {
     { name: "C#", pattern: /\b(c#|csharp)\b/i },
     { name: "Go", pattern: /\b(go|golang)\b/i }
   ],
-  Web: [
+  web: [
     { name: "React", pattern: /\breact\b/i },
     { name: "Next.js", pattern: /\bnext(\.js)?\b/i },
     { name: "Node.js", pattern: /\bnode(\.js)?\b/i },
@@ -24,14 +26,14 @@ const SKILL_CATALOG = {
     { name: "REST", pattern: /\b(rest|restful)\b/i },
     { name: "GraphQL", pattern: /\bgraphql\b/i }
   ],
-  Data: [
+  data: [
     { name: "SQL", pattern: /\bsql\b/i },
     { name: "MongoDB", pattern: /\bmongodb\b/i },
     { name: "PostgreSQL", pattern: /\b(postgresql|postgres)\b/i },
     { name: "MySQL", pattern: /\bmysql\b/i },
     { name: "Redis", pattern: /\bredis\b/i }
   ],
-  "Cloud/DevOps": [
+  cloud: [
     { name: "AWS", pattern: /\baws\b/i },
     { name: "Azure", pattern: /\bazure\b/i },
     { name: "GCP", pattern: /\bgcp\b/i },
@@ -40,7 +42,7 @@ const SKILL_CATALOG = {
     { name: "CI/CD", pattern: /\b(ci\/cd|cicd)\b/i },
     { name: "Linux", pattern: /\blinux\b/i }
   ],
-  Testing: [
+  testing: [
     { name: "Selenium", pattern: /\bselenium\b/i },
     { name: "Cypress", pattern: /\bcypress\b/i },
     { name: "Playwright", pattern: /\bplaywright\b/i },
@@ -48,6 +50,8 @@ const SKILL_CATALOG = {
     { name: "PyTest", pattern: /\bpytest\b/i }
   ]
 };
+
+const DEFAULT_OTHER_SKILLS = ["Communication", "Problem solving", "Basic coding", "Projects"];
 
 const QUESTION_BANK = {
   DSA: "How would you optimize search in sorted data?",
@@ -80,122 +84,120 @@ const QUESTION_BANK = {
   Docker: "How do you optimize Docker images for size and security?",
   Kubernetes: "How would you debug a crashing pod in Kubernetes?",
   "CI/CD": "What checks should block deployment in a CI/CD pipeline?",
-  Linux: "Which Linux commands do you use for production triage?",
-  Selenium: "How do you stabilize flaky Selenium tests?",
-  Cypress: "How do you mock APIs effectively in Cypress tests?",
-  Playwright: "How would you parallelize Playwright suites safely?",
-  JUnit: "How do parameterized tests improve JUnit coverage?",
-  PyTest: "How do fixtures reduce duplication in PyTest suites?"
+  Linux: "Which Linux commands do you use for production triage?"
 };
 
-const BASE_CHECKLIST = {
-  round1: [
-    "Revise percentages, probability, and logical reasoning sets.",
-    "Practice 2 timed aptitude sections with accuracy tracking.",
-    "Review language fundamentals and syntax edge-cases.",
-    "Prepare concise self-introduction and career summary.",
-    "Solve one basic debugging challenge under time limit."
-  ],
-  round2: [
-    "Practice array, string, and hashmap problem patterns.",
-    "Solve one medium-level problem with complexity analysis.",
-    "Revise DBMS transaction, indexing, and normalization concepts.",
-    "Review OS scheduling, memory, and process/thread models.",
-    "Revise networking basics: HTTP, DNS, TCP/UDP, and latency."
-  ],
-  round3: [
-    "Map JD stack to your top 2 projects with measurable impact.",
-    "Prepare architecture walkthrough for one end-to-end project.",
-    "Document trade-offs, failures, and optimizations you handled.",
-    "Practice explaining APIs, data flow, and deployment setup.",
-    "Prepare 3 behavioral stories linked to technical ownership."
-  ],
-  round4: [
-    "Prepare role-fit narrative aligned to company goals.",
-    "Draft responses for strengths, weaknesses, and conflict handling.",
-    "Prepare salary/location/flexibility discussion boundaries.",
-    "List 5 thoughtful questions to ask manager or HR.",
-    "Rehearse closing statement with confidence and clarity."
-  ]
-};
-
-function dedupe(items) {
-  return [...new Set(items)];
+function dedupe(list) {
+  return [...new Set(list)];
 }
 
-export function extractSkills(jdText) {
-  const grouped = {};
-
-  Object.entries(SKILL_CATALOG).forEach(([category, skills]) => {
-    const found = skills.filter((skill) => skill.pattern.test(jdText)).map((skill) => skill.name);
-    if (found.length > 0) {
-      grouped[category] = dedupe(found);
-    }
-  });
-
-  if (Object.keys(grouped).length === 0) {
-    grouped.General = ["General fresher stack"];
-  }
-
-  return grouped;
+function emptySkillSchema() {
+  return {
+    coreCS: [],
+    languages: [],
+    web: [],
+    data: [],
+    cloud: [],
+    testing: [],
+    other: []
+  };
 }
 
 function flattenSkills(extractedSkills) {
   return Object.values(extractedSkills).flat();
 }
 
-function includeWhenSkill(skills, targetSkills, item) {
-  if (targetSkills.some((skill) => skills.includes(skill))) return item;
-  return null;
+function hasDetectedTechnicalSkills(extractedSkills) {
+  return ["coreCS", "languages", "web", "data", "cloud", "testing"].some(
+    (key) => (extractedSkills[key] || []).length > 0
+  );
 }
 
-export function buildChecklist(extractedSkills) {
-  const skills = flattenSkills(extractedSkills);
+export function extractSkills(jdText) {
+  const extracted = emptySkillSchema();
 
-  const round1 = dedupe(
-    BASE_CHECKLIST.round1.concat([
-      includeWhenSkill(skills, ["Python", "Java", "C++", "Go", "JavaScript"], "Do one language-specific basics sprint for interview speed."),
-      includeWhenSkill(skills, ["PyTest", "JUnit", "Selenium", "Cypress", "Playwright"], "Revise testing vocabulary for screening and QA rounds.")
-    ].filter(Boolean))
-  );
+  Object.entries(SKILL_CATALOG).forEach(([group, skills]) => {
+    extracted[group] = dedupe(
+      skills.filter((skill) => skill.pattern.test(jdText)).map((skill) => skill.name)
+    );
+  });
 
-  const round2 = dedupe(
-    BASE_CHECKLIST.round2.concat([
-      includeWhenSkill(skills, ["DSA"], "Solve binary search, two pointers, and DP starter problems."),
-      includeWhenSkill(skills, ["SQL", "PostgreSQL", "MySQL", "MongoDB"], "Practice 10 data-model and query optimization questions."),
-      includeWhenSkill(skills, ["OOP", "OS", "Networks", "DBMS"], "Prepare quick definitions and real examples for core CS topics.")
-    ].filter(Boolean))
-  );
+  if (!hasDetectedTechnicalSkills(extracted)) {
+    extracted.other = [...DEFAULT_OTHER_SKILLS];
+  }
 
-  const round3 = dedupe(
-    BASE_CHECKLIST.round3.concat([
-      includeWhenSkill(skills, ["React", "Next.js"], "Prepare component lifecycle, rendering, and state management explanations."),
-      includeWhenSkill(skills, ["Node.js", "Express", "REST", "GraphQL"], "Prepare API design and error-handling walkthroughs from your project."),
-      includeWhenSkill(skills, ["AWS", "Azure", "GCP", "Docker", "Kubernetes", "CI/CD", "Linux"], "Explain deployment flow, monitoring, and rollback strategy.")
-    ].filter(Boolean))
-  );
-
-  const round4 = dedupe(
-    BASE_CHECKLIST.round4.concat([
-      includeWhenSkill(skills, ["Communication"], "Practice concise STAR responses with measurable outcomes."),
-      "Prepare relocation and joining timeline response."
-    ].filter(Boolean))
-  );
-
-  return {
-    "Round 1: Aptitude / Basics": round1.slice(0, 8),
-    "Round 2: DSA + Core CS": round2.slice(0, 8),
-    "Round 3: Tech interview (projects + stack)": round3.slice(0, 8),
-    "Round 4: Managerial / HR": round4.slice(0, 8)
-  };
+  return extracted;
 }
 
-export function buildPlan(extractedSkills) {
+function buildChecklist(extractedSkills) {
   const skills = flattenSkills(extractedSkills);
-  const frontendFocus = skills.includes("React") || skills.includes("Next.js");
-  const backendFocus = skills.includes("Node.js") || skills.includes("Express") || skills.includes("REST") || skills.includes("GraphQL");
-  const dataFocus = skills.includes("SQL") || skills.includes("PostgreSQL") || skills.includes("MySQL") || skills.includes("MongoDB");
-  const cloudFocus = skills.includes("AWS") || skills.includes("Azure") || skills.includes("GCP") || skills.includes("Docker") || skills.includes("Kubernetes");
+  const isFallback = extractedSkills.other.length > 0 && !hasDetectedTechnicalSkills(extractedSkills);
+
+  const round1 = [
+    "Revise percentages, probability, and logical reasoning sets.",
+    "Practice 2 timed aptitude sections with accuracy tracking.",
+    "Review language fundamentals and syntax edge-cases.",
+    "Prepare concise self-introduction and career summary.",
+    "Solve one basic debugging challenge under time limit."
+  ];
+
+  const round2 = [
+    "Practice array, string, and hashmap problem patterns.",
+    "Solve one medium-level problem with complexity analysis.",
+    "Revise DBMS transaction, indexing, and normalization concepts.",
+    "Review OS scheduling, memory, and process/thread models.",
+    "Revise networking basics: HTTP, DNS, TCP/UDP, and latency."
+  ];
+
+  const round3 = [
+    "Map JD stack to your top 2 projects with measurable impact.",
+    "Prepare architecture walkthrough for one end-to-end project.",
+    "Document trade-offs, failures, and optimizations you handled.",
+    "Practice explaining APIs, data flow, and deployment setup.",
+    "Prepare 3 behavioral stories linked to technical ownership."
+  ];
+
+  const round4 = [
+    "Prepare role-fit narrative aligned to company goals.",
+    "Draft responses for strengths, weaknesses, and conflict handling.",
+    "Prepare salary/location/flexibility discussion boundaries.",
+    "List 5 thoughtful questions to ask manager or HR.",
+    "Rehearse closing statement with confidence and clarity."
+  ];
+
+  if (skills.includes("DSA")) round2.push("Solve binary search, two pointers, and DP starter problems.");
+  if (skills.some((skill) => ["SQL", "PostgreSQL", "MySQL", "MongoDB"].includes(skill))) {
+    round2.push("Practice 10 data-model and query optimization questions.");
+  }
+  if (skills.some((skill) => ["React", "Next.js"].includes(skill))) {
+    round3.push("Prepare component lifecycle, rendering, and state management explanations.");
+  }
+  if (skills.some((skill) => ["Node.js", "Express", "REST", "GraphQL"].includes(skill))) {
+    round3.push("Prepare API design and error-handling walkthroughs from your project.");
+  }
+  if (skills.some((skill) => ["AWS", "Azure", "GCP", "Docker", "Kubernetes", "CI/CD", "Linux"].includes(skill))) {
+    round3.push("Explain deployment flow, monitoring, and rollback strategy.");
+  }
+  if (isFallback) {
+    round1.push("Practice communication clarity with 3 short mock introductions.");
+    round2.push("Solve 2 beginner coding tasks and explain the approach aloud.");
+    round3.push("Prepare one project story using problem-action-result format.");
+  }
+
+  return [
+    { roundTitle: "Round 1: Aptitude / Basics", items: dedupe(round1).slice(0, 8) },
+    { roundTitle: "Round 2: DSA + Core CS", items: dedupe(round2).slice(0, 8) },
+    { roundTitle: "Round 3: Tech interview (projects + stack)", items: dedupe(round3).slice(0, 8) },
+    { roundTitle: "Round 4: Managerial / HR", items: dedupe(round4).slice(0, 8) }
+  ];
+}
+
+function buildPlan7Days(extractedSkills) {
+  const skills = flattenSkills(extractedSkills);
+  const isFallback = extractedSkills.other.length > 0 && !hasDetectedTechnicalSkills(extractedSkills);
+  const frontend = skills.includes("React") || skills.includes("Next.js");
+  const backend = skills.includes("Node.js") || skills.includes("Express") || skills.includes("REST");
+  const data = skills.includes("SQL") || skills.includes("PostgreSQL") || skills.includes("MySQL") || skills.includes("MongoDB");
 
   return [
     { day: "Day 1", focus: "Basics + core CS", tasks: ["Revise OOP/OS/DBMS/network fundamentals.", "Create quick-reference notes for weak theory topics."] },
@@ -205,66 +207,82 @@ export function buildPlan(extractedSkills) {
     {
       day: "Day 5",
       focus: "Project + resume alignment",
-      tasks: dedupe([
-        "Align resume bullets with JD skills and outcomes.",
-        frontendFocus ? "Revise frontend architecture and state decisions from your project." : null,
-        backendFocus ? "Revise API contracts, auth flow, and error handling choices." : null,
-        dataFocus ? "Review schema design, joins/indexing, and query optimization examples." : null,
-        cloudFocus ? "Prepare deployment, CI/CD, and infra reliability walkthrough." : null
-      ].filter(Boolean))
+      tasks: dedupe(
+        [
+          "Align resume bullets with JD skills and outcomes.",
+          frontend ? "Revise frontend architecture and state decisions from your project." : null,
+          backend ? "Revise API contracts, auth flow, and error handling choices." : null,
+          data ? "Review schema design, joins/indexing, and query optimization examples." : null,
+          isFallback ? "Refresh project storytelling with measurable outcomes and clear ownership." : null
+        ].filter(Boolean)
+      )
     },
     { day: "Day 6", focus: "Mock interview questions", tasks: ["Run one mock technical interview.", "Run one HR/managerial mock and refine answers."] },
     { day: "Day 7", focus: "Revision + weak areas", tasks: ["Revisit mistakes from the week.", "Do final revision of weak topics and confidence set."] }
   ];
 }
 
-export function buildQuestions(extractedSkills) {
-  const skills = flattenSkills(extractedSkills).filter((skill) => QUESTION_BANK[skill]);
-  const chosen = dedupe(skills).map((skill) => QUESTION_BANK[skill]);
-
+function buildQuestions(extractedSkills) {
+  const detected = flattenSkills(extractedSkills).filter((skill) => QUESTION_BANK[skill]);
+  const specific = dedupe(detected).map((skill) => QUESTION_BANK[skill]);
   const fallback = [
-    "How do you prioritize problems when deadlines are tight?",
-    "Describe a project trade-off you made and why.",
-    "How do you debug production issues systematically?",
-    "What metrics define a successful feature release?",
-    "How do you improve code quality in team projects?",
-    "How would you explain your strongest project to a non-technical interviewer?",
-    "Which part of your resume best matches this role and why?",
-    "How do you handle conflicting feedback from reviewers?",
-    "What would your 30-60-90 day onboarding plan look like?",
-    "What weaknesses are you currently improving and how?"
+    "How do you break down an unfamiliar problem before coding?",
+    "How do you communicate trade-offs when requirements are ambiguous?",
+    "Explain one project decision you would redesign and why.",
+    "How do you ensure your resume reflects actual ownership?",
+    "How do you prioritize bugs versus feature work under deadlines?",
+    "What is your approach to writing testable, maintainable code?",
+    "Describe a time you improved solution performance measurably.",
+    "How do you prepare for an interview when the stack is unfamiliar?",
+    "How do you convert feedback into an actionable improvement loop?",
+    "What would your first 30 days in the role focus on?"
   ];
 
-  return dedupe(chosen.concat(fallback)).slice(0, 10);
+  return dedupe(specific.concat(fallback)).slice(0, 10);
 }
 
-export function calculateReadinessScore({ company, role, jdText, extractedSkills }) {
-  const hasCompany = Boolean(company?.trim());
-  const hasRole = Boolean(role?.trim());
-  const hasLongJd = jdText.length > 800;
-  const categoryCount = Object.keys(extractedSkills).filter((category) => category !== "General").length;
+function calculateBaseScore({ company, role, jdText, extractedSkills }) {
+  const technicalCategories = ["coreCS", "languages", "web", "data", "cloud", "testing"];
+  const detectedCategoryCount = technicalCategories.filter((key) => extractedSkills[key].length > 0).length;
 
   let score = 35;
-  score += Math.min(categoryCount * 5, 30);
-  if (hasCompany) score += 10;
-  if (hasRole) score += 10;
-  if (hasLongJd) score += 10;
-
-  return Math.min(score, 100);
+  score += Math.min(detectedCategoryCount * 5, 30);
+  if (company.trim()) score += 10;
+  if (role.trim()) score += 10;
+  if (jdText.length > 800) score += 10;
+  return Math.min(100, score);
 }
 
-export function runAnalysis({ company, role, jdText }) {
+export function runAnalysis({ company = "", role = "", jdText = "" }) {
+  const companyValue = company.trim();
+  const roleValue = role.trim();
   const extractedSkills = extractSkills(jdText);
   const checklist = buildChecklist(extractedSkills);
-  const plan = buildPlan(extractedSkills);
+  const plan7Days = buildPlan7Days(extractedSkills);
   const questions = buildQuestions(extractedSkills);
-  const readinessScore = calculateReadinessScore({ company, role, jdText, extractedSkills });
+  const baseScore = calculateBaseScore({
+    company: companyValue,
+    role: roleValue,
+    jdText,
+    extractedSkills
+  });
+
+  const companyIntel = companyValue
+    ? generateCompanyIntel({ company: companyValue, jdText, extractedSkills })
+    : null;
+  const roundMapping = generateRoundMapping({ companyIntel, extractedSkills });
 
   return {
+    company: companyValue,
+    role: roleValue,
+    jdText,
     extractedSkills,
+    roundMapping,
     checklist,
-    plan,
+    plan7Days,
     questions,
-    readinessScore
+    baseScore,
+    skillConfidenceMap: {},
+    finalScore: baseScore
   };
 }

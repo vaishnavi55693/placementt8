@@ -1,5 +1,8 @@
 import { ArrowRight, BarChart3, Code2, Video } from "lucide-react";
-import { Link } from "react-router-dom";
+import { useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { runAnalysis } from "../lib/analysis";
+import { saveAnalysisEntry } from "../lib/storage";
 
 const features = [
   {
@@ -20,6 +23,38 @@ const features = [
 ];
 
 function LandingPage() {
+  const navigate = useNavigate();
+  const [company, setCompany] = useState("");
+  const [role, setRole] = useState("");
+  const [jdText, setJdText] = useState("");
+  const [error, setError] = useState("");
+  const [warning, setWarning] = useState("");
+
+  const handleAnalyze = () => {
+    const trimmedJd = jdText.trim();
+    if (!trimmedJd) {
+      setError("Paste a job description to run analysis.");
+      setWarning("");
+      return;
+    }
+
+    if (trimmedJd.length < 200) {
+      setWarning("This JD is too short to analyze deeply. Paste full JD for better output.");
+    } else {
+      setWarning("");
+    }
+
+    const analysis = runAnalysis({ company, role, jdText: trimmedJd });
+    const entry = saveAnalysisEntry(analysis);
+    if (!entry) {
+      setError("Unable to save this analysis. Please try again.");
+      return;
+    }
+
+    setError("");
+    navigate(`/results?id=${entry.id}`);
+  };
+
   return (
     <div className="flex min-h-screen flex-col bg-slate-50">
       <main className="mx-auto w-full max-w-6xl flex-1 px-6 py-16 md:px-10">
@@ -40,6 +75,51 @@ function LandingPage() {
             Get Started
             <ArrowRight size={16} />
           </Link>
+        </section>
+
+        <section className="mt-10 rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+          <h2 className="text-xl font-semibold text-slate-900">Quick JD Analysis</h2>
+          <p className="mt-1 text-sm text-slate-600">Company and role are optional. JD text is required.</p>
+          <div className="mt-4 grid gap-4 md:grid-cols-2">
+            <input
+              value={company}
+              onChange={(event) => setCompany(event.target.value)}
+              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none transition focus:border-primary"
+              placeholder="Company (optional)"
+            />
+            <input
+              value={role}
+              onChange={(event) => setRole(event.target.value)}
+              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none transition focus:border-primary"
+              placeholder="Role (optional)"
+            />
+          </div>
+          <textarea
+            value={jdText}
+            onChange={(event) => {
+              const next = event.target.value;
+              setJdText(next);
+              if (!next.trim()) {
+                setError("");
+                setWarning("");
+              } else if (next.trim().length < 200) {
+                setWarning("This JD is too short to analyze deeply. Paste full JD for better output.");
+              } else {
+                setWarning("");
+              }
+            }}
+            className="mt-4 h-40 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none transition focus:border-primary"
+            placeholder="Paste full JD here..."
+            required
+          />
+          {error ? <p className="mt-2 text-sm text-red-600">{error}</p> : null}
+          {warning ? <p className="mt-2 text-sm text-amber-700">{warning}</p> : null}
+          <button
+            onClick={handleAnalyze}
+            className="mt-4 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white transition hover:bg-indigo-700"
+          >
+            Analyze JD
+          </button>
         </section>
 
         <section className="mt-14 grid gap-6 md:grid-cols-3">

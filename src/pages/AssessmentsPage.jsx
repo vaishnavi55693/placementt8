@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../components/ui/card";
-import { getHistoryEntries } from "../lib/storage";
+import { getHistoryEntries, getHistoryLoadWarning } from "../lib/storage";
 
 function formatDate(value) {
   return new Intl.DateTimeFormat("en-US", {
@@ -16,6 +16,7 @@ function formatDate(value) {
 function AssessmentsPage() {
   const navigate = useNavigate();
   const history = useMemo(() => getHistoryEntries(), []);
+  const loadWarning = useMemo(() => getHistoryLoadWarning(), []);
 
   return (
     <section className="space-y-6">
@@ -30,6 +31,7 @@ function AssessmentsPage() {
           <CardDescription>Click an entry to open the full result in /results.</CardDescription>
         </CardHeader>
         <CardContent>
+          {loadWarning ? <p className="mb-3 text-sm text-amber-700">{loadWarning}</p> : null}
           {history.length === 0 ? (
             <p className="text-sm text-slate-600">No history yet. Run your first analysis from Practice.</p>
           ) : (
@@ -46,7 +48,7 @@ function AssessmentsPage() {
                       </p>
                       <p className="text-xs text-slate-500">{formatDate(entry.createdAt)}</p>
                     </div>
-                    <p className="mt-1 text-sm text-slate-600">Readiness Score: {entry.readinessScore}/100</p>
+                    <p className="mt-1 text-sm text-slate-600">Readiness Score: {entry.finalScore}/100</p>
                   </button>
                 </li>
               ))}

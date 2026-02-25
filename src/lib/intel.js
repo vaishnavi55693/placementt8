@@ -85,20 +85,24 @@ export function generateRoundMapping({ companyIntel, extractedSkills }) {
   if (size === "Enterprise (2000+)" && hasDsa) {
     return [
       {
-        round: "Round 1: Online Test (DSA + Aptitude)",
-        why: "This filters for structured problem solving speed and baseline reasoning."
+        roundTitle: "Round 1: Online Test (DSA + Aptitude)",
+        focusAreas: ["DSA", "Aptitude", "Speed and accuracy"],
+        whyItMatters: "This filters for structured problem solving speed and baseline reasoning."
       },
       {
-        round: "Round 2: Technical (DSA + Core CS)",
-        why: "Interviewers validate depth in algorithms and CS fundamentals needed at scale."
+        roundTitle: "Round 2: Technical (DSA + Core CS)",
+        focusAreas: ["Algorithms", "Core CS", "Problem decomposition"],
+        whyItMatters: "Interviewers validate depth in algorithms and CS fundamentals needed at scale."
       },
       {
-        round: "Round 3: Tech + Projects",
-        why: "Project discussions reveal implementation quality and ownership."
+        roundTitle: "Round 3: Tech + Projects",
+        focusAreas: ["Projects", "Tech stack clarity", "Implementation trade-offs"],
+        whyItMatters: "Project discussions reveal implementation quality and ownership."
       },
       {
-        round: "Round 4: HR",
-        why: "Final alignment checks communication, intent, and long-term fit."
+        roundTitle: "Round 4: HR",
+        focusAreas: ["Communication", "Role motivation", "Workstyle fit"],
+        whyItMatters: "Final alignment checks communication, intent, and long-term fit."
       }
     ];
   }
@@ -106,16 +110,19 @@ export function generateRoundMapping({ companyIntel, extractedSkills }) {
   if (size === "Startup (<200)" && hasReactOrNode) {
     return [
       {
-        round: "Round 1: Practical Coding",
-        why: "Startups prioritize immediate execution and hands-on coding ability."
+        roundTitle: "Round 1: Practical Coding",
+        focusAreas: ["Live coding", "Debugging", "Problem-solving agility"],
+        whyItMatters: "Startups prioritize immediate execution and hands-on coding ability."
       },
       {
-        round: "Round 2: System Discussion",
-        why: "You must reason about product trade-offs and lightweight architecture decisions."
+        roundTitle: "Round 2: System Discussion",
+        focusAreas: ["Architecture decisions", "Product trade-offs", "Stack depth"],
+        whyItMatters: "You must reason about product trade-offs and lightweight architecture decisions."
       },
       {
-        round: "Round 3: Culture Fit",
-        why: "Small teams optimize for ownership mindset and communication reliability."
+        roundTitle: "Round 3: Culture Fit",
+        focusAreas: ["Ownership mindset", "Team communication", "Execution reliability"],
+        whyItMatters: "Small teams optimize for ownership mindset and communication reliability."
       }
     ];
   }
@@ -123,36 +130,43 @@ export function generateRoundMapping({ companyIntel, extractedSkills }) {
   if (size === "Mid-size (200-2000)") {
     return [
       {
-        round: "Round 1: Aptitude + Coding Basics",
-        why: "Checks structured thinking and coding fluency under constraints."
+        roundTitle: "Round 1: Aptitude + Coding Basics",
+        focusAreas: ["Aptitude", "Coding basics", "Time management"],
+        whyItMatters: "Checks structured thinking and coding fluency under constraints."
       },
       {
-        round: "Round 2: Technical Deep Dive",
-        why: "Evaluates stack proficiency and core concept clarity."
+        roundTitle: "Round 2: Technical Deep Dive",
+        focusAreas: ["Stack proficiency", "Core CS clarity", "Scenario reasoning"],
+        whyItMatters: "Evaluates stack proficiency and core concept clarity."
       },
       {
-        round: "Round 3: Project + Collaboration",
-        why: "Measures delivery approach, communication, and practical trade-off handling."
+        roundTitle: "Round 3: Project + Collaboration",
+        focusAreas: ["Project impact", "Collaboration", "Delivery trade-offs"],
+        whyItMatters: "Measures delivery approach, communication, and practical trade-off handling."
       },
       {
-        round: "Round 4: Managerial / HR",
-        why: "Confirms role alignment and work-style compatibility."
+        roundTitle: "Round 4: Managerial / HR",
+        focusAreas: ["Role alignment", "Communication", "Career intent"],
+        whyItMatters: "Confirms role alignment and work-style compatibility."
       }
     ];
   }
 
   return [
     {
-      round: "Round 1: Coding + Fundamentals",
-      why: "Initial screen validates practical implementation and concept grounding."
+      roundTitle: "Round 1: Coding + Fundamentals",
+      focusAreas: ["Basic coding", "Core fundamentals", "Reasoning clarity"],
+      whyItMatters: "Initial screen validates practical implementation and concept grounding."
     },
     {
-      round: "Round 2: Technical Discussion",
-      why: "Focus is on real project decisions, debugging approach, and quality mindset."
+      roundTitle: "Round 2: Technical Discussion",
+      focusAreas: ["Project walkthrough", "Debugging approach", "Code quality mindset"],
+      whyItMatters: "Focus is on real project decisions, debugging approach, and quality mindset."
     },
     {
-      round: "Round 3: Team Fit",
-      why: "Final round ensures communication clarity and responsibility ownership."
+      roundTitle: "Round 3: Team Fit",
+      focusAreas: ["Communication", "Ownership", "Team collaboration"],
+      whyItMatters: "Final round ensures communication clarity and responsibility ownership."
     }
   ];
 }

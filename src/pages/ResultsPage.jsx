@@ -2,7 +2,7 @@ import { useMemo } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import AnalysisResultView from "../components/AnalysisResultView";
 import { Card, CardContent, CardHeader, CardTitle } from "../components/ui/card";
-import { getEntryById, getLatestEntry } from "../lib/storage";
+import { getEntryById, getHistoryLoadWarning, getLatestEntry } from "../lib/storage";
 
 function ResultsPage() {
   const [searchParams] = useSearchParams();
@@ -12,6 +12,7 @@ function ResultsPage() {
     if (id) return getEntryById(id);
     return getLatestEntry();
   }, [id]);
+  const loadWarning = useMemo(() => getHistoryLoadWarning(), [id]);
 
   return (
     <section className="mx-auto w-full max-w-5xl space-y-6 p-6 md:p-8">
@@ -35,6 +36,8 @@ function ResultsPage() {
           </Link>
         </div>
       </div>
+
+      {loadWarning ? <p className="text-sm text-amber-700">{loadWarning}</p> : null}
 
       {entry ? (
         <AnalysisResultView entry={entry} />
